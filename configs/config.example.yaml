@@ -1,0 +1,234 @@
+# Crypto AI Trading Platform Configuration
+
+# Trading Configuration
+trading:
+  # Symbols to trade (start with major pairs)
+  symbols:
+    - "BTC/USDT"
+    - "ETH/USDT"
+  
+  # Timeframe for analysis and trading
+  timeframe: "1m"  # 1m, 5m, 15m, 1h
+  
+  # Risk Management (HARD ENFORCED)
+  risk_per_trade: 0.005        # 0.5% of equity per trade
+  daily_max_loss: 0.03         # 3% daily loss limit
+  max_consecutive_losses: 3     # Circuit breaker after 3 losses
+  risk_reward_ratio: 2         # 1:2 R:R (hardcoded, cannot override)
+  max_leverage_cap: 5          # Hard leverage cap
+  
+  # Position Management
+  max_positions: 2             # Maximum concurrent positions
+  position_timeout_hours: 24   # Auto-close positions after 24h
+  
+  # Market Filters
+  min_volume_24h: 1000000      # Minimum 24h volume in USDT
+  max_spread_bps: 10           # Maximum spread in basis points
+  min_book_depth: 10000        # Minimum orderbook depth in USDT
+
+# Exchange Configuration
+exchange:
+  name: "binanceusdm"
+  testnet: true
+  
+  # Rate Limiting
+  requests_per_second: 10
+  orders_per_second: 5
+  
+  # Fees (Binance USD-M Futures)
+  maker_fee: 0.0002           # 0.02%
+  taker_fee: 0.0006           # 0.06%
+  
+  # Slippage & Funding
+  slippage_bps: 5             # 0.5 bps default slippage
+  funding_rate_annual: 0.0365 # ~3.65% annual funding approximation
+
+# Strategy Configurations
+strategies:
+  # S1: EMA Cross + RSI + MACD (Trend Following)
+  s1_ema_rsi_macd:
+    enabled: true
+    ema_fast: 9
+    ema_slow: 21
+    rsi_period: 14
+    rsi_entry_long: 55
+    rsi_entry_short: 45
+    macd_fast: 12
+    macd_slow: 26
+    macd_signal: 9
+    atr_stop_multiplier: 1.5
+    
+  # S2: ATR Breakout + Volatility Filter
+  s2_atr_breakout:
+    enabled: true
+    atr_period: 14
+    breakout_multiplier: 1.5
+    volatility_threshold: 0.02
+    volatility_lookback: 20
+    
+  # S3: Bollinger Mean Reversion + RSI Divergence
+  s3_bb_meanrev:
+    enabled: true
+    bb_period: 20
+    bb_std: 2.0
+    rsi_period: 14
+    rsi_oversold: 30
+    rsi_overbought: 70
+    atr_stop_multiplier: 0.5
+    
+  # S4: XGBoost Classification
+  s4_xgb:
+    enabled: true
+    lookback_periods: 60
+    prediction_threshold: 0.55
+    retrain_frequency_days: 7
+    max_depth: 3
+    n_estimators: 100
+    learning_rate: 0.1
+    
+  # S5: LSTM Direction Prediction
+  s5_lstm:
+    enabled: true
+    sequence_length: 60
+    hidden_size: 32
+    num_layers: 1
+    dropout: 0.2
+    learning_rate: 0.001
+    batch_size: 32
+    epochs: 50
+    retrain_frequency_days: 7
+
+# Strategy Selection Criteria
+selection_criteria:
+  min_win_rate: 0.52          # 52%
+  min_profit_factor: 1.2      # 1.2x
+  max_drawdown: 0.20          # 20%
+  min_sharpe: 1.0             # 1.0
+  min_trades: 50              # Minimum sample size
+  min_avg_rr: 1.8             # Minimum average R:R
+  
+# Backtesting Configuration
+backtesting:
+  lookback_months: 6          # Months of data for backtesting
+  walk_forward_months: 1      # Walk-forward window
+  commission: 0.0006          # Taker fee for backtesting
+  slippage: 0.0005           # 0.05% slippage assumption
+  initial_capital: 10000      # Starting capital for backtests
+
+# Data Configuration
+data:
+  # Storage
+  ohlcv_retention_days: 90    # Keep OHLCV data for 90 days
+  trades_retention_days: 30   # Keep trade data for 30 days
+  
+  # Collection
+  websocket_timeout: 30       # WebSocket timeout in seconds
+  rest_timeout: 10            # REST API timeout in seconds
+  max_retries: 3              # Maximum retry attempts
+  
+  # Validation
+  max_data_age_minutes: 2     # Reject data older than 2 minutes
+  min_candle_completeness: 0.95  # Require 95% complete candles
+
+# Feature Engineering
+features:
+  # Technical Indicators
+  indicators:
+    - name: "ema"
+      periods: [9, 21, 50]
+    - name: "rsi"
+      periods: [14]
+    - name: "macd"
+      fast: 12
+      slow: 26
+      signal: 9
+    - name: "atr"
+      periods: [14]
+    - name: "bollinger"
+      period: 20
+      std: 2.0
+    - name: "volume_sma"
+      periods: [20]
+      
+  # Custom Features
+  custom_features:
+    - "price_momentum_5"
+    - "volume_ratio"
+    - "volatility_regime"
+    - "trend_strength"
+    - "support_resistance"
+
+# Monitoring & Alerts
+monitoring:
+  # Prometheus Metrics
+  metrics_port: 8001
+  
+  # Health Checks
+  health_check_interval: 30   # seconds
+  
+  # Performance Tracking
+  track_latency: true
+  track_slippage: true
+  track_funding: true
+
+# Telegram Alerts
+telegram:
+  enabled: false
+  
+  # Alert Types
+  alerts:
+    trade_entry: true
+    trade_exit: true
+    stop_loss: true
+    take_profit: true
+    circuit_breaker: true
+    system_error: true
+    daily_summary: true
+    
+  # Alert Frequency
+  max_alerts_per_hour: 10
+  summary_time: "09:00"       # Daily summary time (UTC)
+
+# LLM Integration (Optional)
+llm:
+  enabled: false
+  provider: "openai"          # openai, ollama
+  model: "gpt-3.5-turbo"
+  
+  # Use Cases
+  explain_decisions: true
+  incident_analysis: true
+  market_commentary: false    # Disabled for safety
+  
+  # Rate Limiting
+  max_requests_per_hour: 100
+
+# Logging Configuration
+logging:
+  level: "INFO"               # DEBUG, INFO, WARNING, ERROR
+  format: "json"              # json, text
+  
+  # Log Retention
+  max_file_size_mb: 100
+  backup_count: 5
+  
+  # Structured Logging Fields
+  include_fields:
+    - "timestamp"
+    - "level"
+    - "service"
+    - "symbol"
+    - "strategy"
+    - "trade_id"
+    - "order_id"
+
+# Development & Testing
+development:
+  debug_mode: false
+  mock_exchange: false
+  paper_trading_only: true    # Safety default
+  
+  # Testing
+  test_symbols: ["BTC/USDT"]
+  test_timeframe: "1m"
+  test_duration_hours: 24
